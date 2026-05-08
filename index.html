@@ -22,7 +22,7 @@
 
         .wheel-container {
             position: relative;
-            width: 480px; /* Even larger wheel */
+            width: 480px; 
             height: 480px;
             margin: 0 auto;
         }
@@ -118,7 +118,7 @@
     <div id="game-section" class="hidden flex flex-col items-center w-full space-y-4">
         <div class="text-center">
             <h3 class="text-sm font-bold text-white mb-0.5" id="student-name-display">Welcome!</h3>
-            <p class="text-nano text-slate-400">GOOD LUCK! <span class="text-yellow-400 font-bold">1 SPIN LEFT</span></p>
+            <p class="text-nano text-slate-400" id="spin-status">GOOD LUCK! <span class="text-yellow-400 font-bold">1 SPIN LEFT</span></p>
         </div>
 
         <div class="wheel-container">
@@ -137,20 +137,20 @@
 
     <div id="result-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
         <div class="glass max-w-xs w-full p-6 rounded-3xl text-center space-y-4">
-            <div class="text-4xl">🎁</div>
+            <div id="modal-icon" class="text-4xl">🎁</div>
             <div class="space-y-1">
-                <h2 class="text-lg font-bold text-white">Winner!</h2>
-                <p class="text-nano text-slate-400">You won a prize from TiHtwin Online!</p>
+                <h2 id="modal-title" class="text-lg font-bold text-white">Winner!</h2>
+                <p id="modal-desc" class="text-nano text-slate-400">You won a prize from TiHtwin Online!</p>
             </div>
-            <div class="bg-blue-500/20 py-4 rounded-xl border border-blue-500/30">
+            <div id="prize-badge" class="bg-blue-500/20 py-4 rounded-xl border border-blue-500/30">
                 <span id="prize-text" class="text-xl font-black text-blue-400 uppercase">PRIZE NAME</span>
             </div>
-            <div class="text-left bg-slate-900/50 p-3 rounded-lg space-y-0.5">
+            <div id="claim-area" class="text-left bg-slate-900/50 p-3 rounded-lg space-y-0.5">
                 <p class="text-slate-500 text-[8px] uppercase tracking-tighter">Claim ID</p>
                 <p id="claim-id" class="text-white font-mono text-sm select-all">TH-XXXX-XXXX</p>
-                <p class="text-[9px] text-slate-500 mt-1">Please take a screenshot of this result.</p>
+                <p id="claim-note" class="text-[9px] text-slate-500 mt-1">Please take a screenshot of this result.</p>
             </div>
-            <button onclick="location.reload()" class="text-slate-500 hover:text-white text-nano transition-colors uppercase font-bold">
+            <button onclick="handleModalClose()" class="text-slate-500 hover:text-white text-nano transition-colors uppercase font-bold">
                 Close
             </button>
         </div>
@@ -165,30 +165,36 @@
             { name: "Khant Htet Aung", contacts: ["09402522536", "ayemyamon.mdy88@gmail.com"] },
             { name: "Zay Khant Naing", contacts: ["09252566954", "itstudio7@gmail.com"] },
             { name: "Shwe Nyan (Jedi)", contacts: ["09796657113", "thin.flower@gmail.com"] },
-            { name: "Mg Phyo Myat (Willian)", contacts: ["09943185155", "iconicboys802@gmail.com"] }
+            { name: "Mg Phyo Myat (Willian)", contacts: ["09943185155", "iconicboys802@gmail.com"] },
+            { name: "Admin Tester", contacts: ["luke2008myanmar@gmail.com"] }
         ];
 
-        // Prize config with probabilities (weights)
-        // 50% DISCOUNT and 50,000 MMK are intentionally made very rare
+        const TESTER_EMAIL = "luke2008myanmar@gmail.com";
+        const STORAGE_KEY_PREFIX = "tihtwin_spin_v4_"; // Updated to v4 for the new feature set
+
         const prizes = [
-            { text: "50% DISCOUNT", color: "#1e3a8a", weight: 1 },    // 1% chance
-            { text: "5,000 MMK CASHBACK", color: "#1e40af", weight: 20 }, 
-            { text: "20% DISCOUNT", color: "#1d4ed8", weight: 20 },
-            { text: "10,000 MMK CASHBACK", color: "#2563eb", weight: 10 },
-            { text: "30% DISCOUNT", color: "#3b82f6", weight: 10 },
-            { text: "50,000 MMK CASHBACK", color: "#1e3a8a", weight: 2 }, // 2% chance
-            { text: "15% DISCOUNT", color: "#1e40af", weight: 20 },
-            { text: "2,000 MMK CASHBACK", color: "#1d4ed8", weight: 17 }
+            { text: "50% DISCOUNT", color: "#1e3a8a", weight: 1, type: 'win' },    
+            { text: "5,000 MMK CASHBACK", color: "#1e40af", weight: 20, type: 'win' }, 
+            { text: "TRY AGAIN", color: "#334155", weight: 15, type: 'lose' },
+            { text: "20% DISCOUNT", color: "#1d4ed8", weight: 20, type: 'win' },
+            { text: "10,000 MMK CASHBACK", color: "#2563eb", weight: 10, type: 'win' },
+            { text: "TRY AGAIN", color: "#334155", weight: 15, type: 'lose' },
+            { text: "30% DISCOUNT", color: "#3b82f6", weight: 10, type: 'win' },
+            { text: "50,000 MMK CASHBACK", color: "#1e3a8a", weight: 2, type: 'win' }, 
+            { text: "15% DISCOUNT", color: "#1e40af", weight: 20, type: 'win' },
+            { text: "2,000 MMK CASHBACK", color: "#1d4ed8", weight: 17, type: 'win' }
         ];
 
         let currentUser = null;
         let isSpinning = false;
+        let currentInput = "";
         const canvas = document.getElementById('wheel');
         const ctx = canvas.getContext('2d');
 
         function verifyStudent() {
             const input = document.getElementById('student-id').value.trim().toLowerCase();
             const errorMsg = document.getElementById('error-msg');
+            currentInput = input;
             
             const student = students.find(s => 
                 s.contacts.some(c => c.toLowerCase() === input)
@@ -199,9 +205,10 @@
                 return;
             }
 
-            if (localStorage.getItem('tihtwin_spin_v2_' + student.name)) {
-                const data = JSON.parse(localStorage.getItem('tihtwin_spin_v2_' + student.name));
-                alert(`You already spun! Your prize: ${data.prize}. Code: ${data.code}`);
+            if (input !== TESTER_EMAIL && localStorage.getItem(STORAGE_KEY_PREFIX + student.name)) {
+                const data = JSON.parse(localStorage.getItem(STORAGE_KEY_PREFIX + student.name));
+                const msg = data.prize === "TRY AGAIN" ? "You already spun and landed on Try Again!" : `You already won: ${data.prize}`;
+                alert(msg);
                 return;
             }
 
@@ -209,6 +216,11 @@
             document.getElementById('login-card').classList.add('hidden');
             document.getElementById('game-section').classList.remove('hidden');
             document.getElementById('student-name-display').innerText = `Verified: ${student.name}`;
+            
+            if (input === TESTER_EMAIL) {
+                document.getElementById('spin-status').innerHTML = `<span class="text-cyan-400 font-bold uppercase">INFINITE TEST MODE</span>`;
+            }
+
             initWheel();
         }
 
@@ -244,9 +256,9 @@
                 ctx.translate(centerX, centerY);
                 ctx.rotate(startAngle + sliceAngle / 2);
                 ctx.textAlign = "right";
-                ctx.fillStyle = "white";
-                ctx.font = "bold 12px Inter";
-                ctx.fillText(prize.text, radius - 30, 5);
+                ctx.fillStyle = prize.type === 'lose' ? "#94a3b8" : "white";
+                ctx.font = "bold 11px Inter";
+                ctx.fillText(prize.text, radius - 30, 4);
                 ctx.restore();
             });
         }
@@ -269,20 +281,11 @@
             const spinBtn = document.getElementById('spin-button');
             spinBtn.disabled = true;
             spinBtn.classList.remove('spin-ready');
-            spinBtn.innerText = "WAITING...";
+            spinBtn.innerText = "SPINNING...";
 
-            // 1. Pick the winner BEFORE spinning (rigged logic)
             const winningIndex = getWeightedWinner();
-            
-            // 2. Calculate degrees
-            // The pointer is at the top (270 degrees).
-            // Slice 0 starts at 0 rad (3 o'clock).
-            // To make Slice X land at 270 degrees:
             const sliceSize = 360 / prizes.length;
-            const extraRotations = 8 * 360; // Smooth long spin
-            
-            // Calculate necessary rotation to put winningIndex under the pointer (at 270deg)
-            // Target angle to land pointer in the middle of the segment
+            const extraRotations = 8 * 360; 
             const stopAngle = (360 - (winningIndex * sliceSize)) + 270 - (sliceSize / 2);
             const totalRotation = extraRotations + stopAngle;
 
@@ -296,24 +299,64 @@
 
         function showResult(winIndex) {
             const win = prizes[winIndex];
-            const claimCode = `TH-${Math.random().toString(36).substr(2, 4).toUpperCase()}-${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
+            const isLose = win.type === 'lose';
+            const claimCode = isLose ? "NO-PRIZE" : `TH-${Math.random().toString(36).substr(2, 4).toUpperCase()}-${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
 
+            // UI Adjustments for Try Again vs Win
+            document.getElementById('modal-icon').innerText = isLose ? "🎐" : "🎁";
+            document.getElementById('modal-title').innerText = isLose ? "Better luck next time!" : "Winner!";
+            document.getElementById('modal-desc').innerText = isLose ? "Unfortunately, you landed on a Try Again slot." : "You won a prize from TiHtwin Online!";
             document.getElementById('prize-text').innerText = win.text;
-            document.getElementById('claim-id').innerText = claimCode;
+            document.getElementById('claim-id').innerText = isLose ? "N/A" : claimCode;
+            
+            const claimArea = document.getElementById('claim-area');
+            const prizeBadge = document.getElementById('prize-badge');
+            
+            if (isLose) {
+                claimArea.classList.add('opacity-30');
+                prizeBadge.classList.replace('bg-blue-500/20', 'bg-slate-500/20');
+                prizeBadge.classList.replace('border-blue-500/30', 'border-slate-500/30');
+                document.getElementById('prize-text').classList.replace('text-blue-400', 'text-slate-400');
+            } else {
+                claimArea.classList.remove('opacity-30');
+                prizeBadge.classList.replace('bg-slate-500/20', 'bg-blue-500/20');
+                prizeBadge.classList.replace('border-slate-500/30', 'border-blue-500/30');
+                document.getElementById('prize-text').classList.replace('text-slate-400', 'text-blue-400');
+                
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#3b82f6', '#fbbf24', '#ffffff']
+                });
+            }
+
             document.getElementById('result-modal').classList.remove('hidden');
 
-            localStorage.setItem('tihtwin_spin_v2_' + currentUser.name, JSON.stringify({
-                prize: win.text,
-                code: claimCode,
-                date: new Date().toISOString()
-            }));
+            if (currentInput !== TESTER_EMAIL) {
+                localStorage.setItem(STORAGE_KEY_PREFIX + currentUser.name, JSON.stringify({
+                    prize: win.text,
+                    code: claimCode,
+                    date: new Date().toISOString()
+                }));
+            }
+        }
 
-            confetti({
-                particleCount: 100,
-                spread: 70,
-                origin: { y: 0.6 },
-                colors: ['#3b82f6', '#fbbf24', '#ffffff']
-            });
+        function handleModalClose() {
+            if (currentInput === TESTER_EMAIL) {
+                document.getElementById('result-modal').classList.add('hidden');
+                document.getElementById('spin-button').disabled = false;
+                document.getElementById('spin-button').innerText = "SPIN AGAIN";
+                document.getElementById('spin-button').classList.add('spin-ready');
+                isSpinning = false;
+                document.getElementById('wheel').style.transition = 'none';
+                document.getElementById('wheel').style.transform = 'rotate(0deg)';
+                setTimeout(() => {
+                    document.getElementById('wheel').style.transition = 'transform 6s cubic-bezier(0.15, 0, 0.15, 1)';
+                }, 50);
+            } else {
+                location.reload();
+            }
         }
     </script>
 </body>
