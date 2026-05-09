@@ -158,6 +158,7 @@
 
     <script>
         const students = [
+            // Batch 1
             { name: "Mg Shine Htet Bo Bo", contacts: ["09960507783", "shinehtetb787@gmail.com", "tharrlaymaymay3@gmail.com"] },
             { name: "Yoon Nathan (John)", contacts: ["09786639047", "jason099650@gmail.com"] },
             { name: "Myo Mahar Kyaw", contacts: ["095057885", "09976751376", "kevindriftintokyo@gmail.com"] },
@@ -166,11 +167,22 @@
             { name: "Zay Khant Naing", contacts: ["09252566954", "itstudio7@gmail.com"] },
             { name: "Shwe Nyan (Jedi)", contacts: ["09796657113", "thin.flower@gmail.com"] },
             { name: "Mg Phyo Myat (Willian)", contacts: ["09943185155", "iconicboys802@gmail.com"] },
+            
+            // Batch 2 (Newly Added)
+            { name: "Set Aung", contacts: ["09420220163", "minhtunmba@gmail.com", "setaung12331@gmail.com"] },
+            { name: "Nathan Htet Myet", contacts: ["09892206149", "09750800528", "flatearthmyanmar@gmail.com", "nathanhtetmyet@gmail.com"] },
+            { name: "Nway Oo Chit", contacts: ["09697249158", "wera.pro2009@gmail.com"] },
+            { name: "Thuta Bhone Lyan", contacts: ["09448545883", "aung.supplier85@gmail.com"] },
+            { name: "Hein Khant Aung", contacts: ["09792044640", "09691133840", "09797802490", "proclout88@gmail.com"] },
+            { name: "Nyi Lin That", contacts: ["09788189265", "nyim8855@gmail.com"] },
+            { name: "Khay Leng", contacts: ["09696370752", "saikhayleng.np@gmail.com"] },
+            
+            // Tester
             { name: "Admin Tester", contacts: ["luke2008myanmar@gmail.com"] }
         ];
 
         const TESTER_EMAIL = "luke2008myanmar@gmail.com";
-        const STORAGE_KEY_PREFIX = "tihtwin_spin_v4_"; // Updated to v4 for the new feature set
+        const STORAGE_KEY_PREFIX = "tihtwin_spin_v5_";
 
         const prizes = [
             { text: "50% DISCOUNT", color: "#1e3a8a", weight: 1, type: 'win' },    
@@ -208,7 +220,10 @@
             if (input !== TESTER_EMAIL && localStorage.getItem(STORAGE_KEY_PREFIX + student.name)) {
                 const data = JSON.parse(localStorage.getItem(STORAGE_KEY_PREFIX + student.name));
                 const msg = data.prize === "TRY AGAIN" ? "You already spun and landed on Try Again!" : `You already won: ${data.prize}`;
-                alert(msg);
+                
+                // Show a message overlay instead of native alert
+                errorMsg.innerText = msg;
+                errorMsg.classList.remove('hidden');
                 return;
             }
 
@@ -302,7 +317,6 @@
             const isLose = win.type === 'lose';
             const claimCode = isLose ? "NO-PRIZE" : `TH-${Math.random().toString(36).substr(2, 4).toUpperCase()}-${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
 
-            // UI Adjustments for Try Again vs Win
             document.getElementById('modal-icon').innerText = isLose ? "🎐" : "🎁";
             document.getElementById('modal-title').innerText = isLose ? "Better luck next time!" : "Winner!";
             document.getElementById('modal-desc').innerText = isLose ? "Unfortunately, you landed on a Try Again slot." : "You won a prize from TiHtwin Online!";
